@@ -37,13 +37,18 @@ One command installs `erectl` and deploys an Erebine Inference Microservice
 docker:
 
 ``` shell
+# Your own EIM or EEM
 curl -fsSL https://raw.githubusercontent.com/erebine/container-agents/main/deploy.sh | bash -s -- eim --service
 curl -fsSL https://raw.githubusercontent.com/erebine/container-agents/main/deploy.sh | bash -s -- eem --service
+
+# A shared EIM
+curl -fsSL https://raw.githubusercontent.com/erebine/container-agents/main/deploy.sh | bash -s -- eim --shared --service
 ```
 
-It asks for a join key from the Erebine dashboard and, when the key belongs to
-a project, an API key with the `management` scope. `erectl` then shows its plan
-and asks before it changes the host. Options after `eim` or `eem` go to
+For your own EIM or EEM it asks for the project ID, an API key with the
+`management` scope and a region, and `erectl` mints the join key. For a shared
+EIM it asks only for the join key a platform administrator created. `erectl`
+shows its plan and asks before it changes the host. Other options go to
 [`erectl deploy`](https://erebine.ai/docs/erectl/deploy). See
 https://erebine.ai/docs/eim#quick-deploy and
 https://erebine.ai/docs/eem#quick-deploy.
