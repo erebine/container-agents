@@ -30,6 +30,31 @@ they preload is LLVM's. The EEM image carries no NVIDIA, AMD or Intel software.
 restrictions you are least likely to expect, and says where each license text
 sits inside the image.
 
+## Quick Deploy
+
+One command installs `erectl` and deploys an Erebine Inference Microservice
+(EIM) or an Erebine Execution Manager (EEM) on a Linux host with podman or
+docker:
+
+``` shell
+# Your own EIM or EEM
+curl -fsSL https://raw.githubusercontent.com/erebine/container-agents/main/deploy.sh | bash -s -- eim --service
+curl -fsSL https://raw.githubusercontent.com/erebine/container-agents/main/deploy.sh | bash -s -- eem --service
+
+# A shared EIM
+curl -fsSL https://raw.githubusercontent.com/erebine/container-agents/main/deploy.sh | bash -s -- eim --shared --service
+```
+
+For your own EIM or EEM it asks for the project ID, an API key with the
+`management` scope and a region, and `erectl` mints the join key. For a shared
+EIM it asks only for the join key a platform administrator created. `erectl`
+shows its plan and asks before it changes the host. Other options go to
+[`erectl deploy`](https://erebine.ai/docs/erectl/deploy). See
+https://erebine.ai/docs/eim#quick-deploy and
+https://erebine.ai/docs/eem#quick-deploy.
+
+To run a compose file by hand instead, continue below.
+
 ## Getting Started
 
 To get started with Erebine.ai, simply clone the repository and follow the instructions in the
