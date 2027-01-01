@@ -33,7 +33,7 @@ concurrency:
 jobs:
   license:
     name: License checks
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, light]
     timeout-minutes: 10
     steps:
       - name: Checkout repository
