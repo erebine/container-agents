@@ -12,8 +12,9 @@
 #
 # Your own EIM or EEM: the script asks for the project, an API key with the
 # management scope and a region, and erectl mints the join key when the host
-# needs one. It does not ask for the project and the API key when root has an
-# erectl configuration.
+# needs one. It uses the project and the API key for this run and does not save
+# them. It does not ask for them when root has an erectl configuration, which
+# `sudo erectl config init` makes.
 #
 # A shared EIM (--shared) serves the platform, not a project. erectl cannot mint
 # its join key, so the script asks for the one a platform administrator made.
@@ -53,18 +54,18 @@ ask() {
   printf -v "$name" '%s' "$value"
 }
 
+# pkg_install PACKAGE...: quietly, so that the questions stay in view. Errors show.
 pkg_install() {
   if have apt-get; then
     # A fresh host may have no package lists yet.
-    $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@" \
-      || { $SUDO apt-get update \
-        && $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"; }
+    apt_install "$@" 2>/dev/null || { $SUDO apt-get update -qq && apt_install "$@"; }
   elif have dnf; then
-    $SUDO dnf install -y "$@"
+    $SUDO dnf install -q -y "$@"
   else
     return 1
   fi
 }
+apt_install() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -qq "$@" >/dev/null; }
 
 fetch() { curl -fL --progress-bar --retry 3 -o "$WORK/$2" "$RELEASES/$1/releases/latest/download/$2"; }
 
@@ -103,7 +104,7 @@ names_project() {
 }
 
 main() {
-  local kind="${1:-}" arch arg shared="" args=()
+  local kind="${1:-}" arch arg shared="" unsaved="" args=()
   case "$kind" in
     -h | --help)
       echo "usage: deploy.sh eim|eem [--shared] [erectl deploy options]   ($DOCS/erectl/deploy)"
@@ -168,6 +169,7 @@ main() {
       ask EREBINE_API_KEY "API key with the management scope" hidden
       printf 'export EREBINE_BASE_URL=%q EREBINE_API_KEY=%q\n' \
         "$EREBINE_BASE_URL" "$EREBINE_API_KEY" >"$WORK/env"
+      unsaved=1
     fi
     case " $* " in
       *" --region"*) ;;
@@ -189,6 +191,11 @@ main() {
   say "Running erectl deploy $kind${*:+ $*}"
   # shellcheck disable=SC2016
   $SUDO bash -c '. "$1"; shift; exec "$@"' deploy "$WORK/env" "$ERECTL" deploy "$kind" "$@"
+
+  if [ -n "$unsaved" ]; then
+    say "The API key was not saved. To run other erectl commands here as root, such as the"
+    say "one that revokes the join key, save it first: ${SUDO:+sudo }erectl config init"
+  fi
 }
 
 # Under `curl ... | bash` standard input is this script, so read the terminal.
