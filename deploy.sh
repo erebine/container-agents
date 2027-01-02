@@ -13,7 +13,8 @@
 # Your own EIM or EEM: the script asks for the project, an API key with the
 # management scope and a region, and erectl mints the join key when the host
 # needs one. It uses the project and the API key for this run and does not save
-# them. It does not ask for them when root has an erectl configuration, which
+# them. After an EIM it offers an EEM on the same host, with the same answers. It
+# does not ask for them when root has an erectl configuration, which
 # `sudo erectl config init` makes.
 #
 # A shared EIM (--shared) serves the platform, not a project. erectl cannot mint
@@ -111,14 +112,16 @@ podman_offered() {
     && [ "$(printf '4.4\n%s\n' "$version" | sort -V | head -n 1)" = 4.4 ]
 }
 
-# on_docker KIND: whether erectl already runs this kind on docker here. It keeps
-# such a deployment on docker.
-on_docker() {
+# recorded KIND FIELD VALUE: whether erectl's record of this kind here says so.
+recorded() {
   local state=/etc/erebine/deploy/deploy-state.json
   [ "$1" = eim ] || state=/etc/erebine/deploy-eem/deploy-state.json
-  $SUDO grep -Eqs '"runtime" *: *"docker"' "$state" \
-    && $SUDO grep -Eqs '"status" *: *"up"' "$state"
+  $SUDO grep -Eqs "\"$2\" *: *\"$3\"" "$state"
 }
+
+# on_docker KIND: whether erectl already runs this kind on docker here. It keeps
+# such a deployment on docker.
+on_docker() { recorded "$1" runtime docker && recorded "$1" status up; }
 
 # prepare_runtime KIND [OPTION...]: podman wherever it can be had. docker is for
 # a host that asks for it, already runs on it, or has no podman to install.
@@ -169,6 +172,42 @@ names_project() {
   while [ $((${#claims} % 4)) -ne 0 ]; do claims+="="; done
   claims="$(printf '%s' "$claims" | base64 -d 2>/dev/null)" || true
   [[ "$claims" == *'"prj"'* ]]
+}
+
+# run_deploy KIND [OPTION...]: erectl deploy, with the project and the key that
+# were typed for this run, if any.
+run_deploy() {
+  say "Running erectl deploy $*"
+  # shellcheck disable=SC2016
+  $SUDO bash -c '. "$1"; shift; exec "$@"' deploy "$WORK/env" "$ERECTL" deploy "$@"
+}
+
+# offer_eem [OPTION...]: after an EIM deploy with these options, offer an EEM on
+# this host, so that its project, key and region are not asked for again. The
+# options that both kinds have in common carry over.
+offer_eem() {
+  local answer="" args=()
+  case " $* " in *" --yes "* | *" --dry-run "* | *" --down "*) return 0 ;; esac
+  [ -t 0 ] && recorded eim status up && ! recorded eem status up || return 0
+  read -rp "Deploy an EEM on this host too, with the same project, key and region? (y/N) " answer || return 0
+  case "$answer" in y | Y | yes | Yes | YES) ;; *) return 0 ;; esac
+
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --service | --compose | --allow-insecure-enroll) args+=("$1") ;;
+      --region=* | --runtime=* | --registry=* | --image-version=* | --enroll-endpoint=*) args+=("$1") ;;
+      --region | --runtime | --registry | --image-version | --enroll-endpoint)
+        args+=("$1" "$2")
+        shift
+        ;;
+    esac
+    shift
+  done
+  case " ${args[*]} " in
+    *baremetal*) ;;
+    *) prepare_runtime eem "${args[@]}" ;;
+  esac
+  run_deploy eem "${args[@]}"
 }
 
 main() {
@@ -249,11 +288,10 @@ main() {
     esac
   fi
 
-  say "Running erectl deploy $kind${*:+ $*}"
-  # shellcheck disable=SC2016
-  $SUDO bash -c '. "$1"; shift; exec "$@"' deploy "$WORK/env" "$ERECTL" deploy "$kind" "$@"
+  run_deploy "$kind" "$@"
 
   if [ -n "$unsaved" ]; then
+    [ "$kind" != eim ] || offer_eem "$@"
     say "The API key was not saved. To run other erectl commands here as root, such as the"
     say "one that revokes the join key, save it first: ${SUDO:+sudo }erectl config init"
   fi

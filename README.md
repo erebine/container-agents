@@ -47,7 +47,8 @@ curl -fsSL https://raw.githubusercontent.com/erebine/container-agents/main/deplo
 ```
 
 For your own EIM or EEM it asks for the project ID, an API key with the
-`management` scope and a region, and `erectl` mints the join key. For a shared
+`management` scope and a region, and `erectl` mints the join key. After an EIM it
+offers an EEM on the same host and does not ask for these again. For a shared
 EIM it asks only for the join key a platform administrator created. `erectl`
 shows its plan and asks before it changes the host. Other options go to
 [`erectl deploy`](https://erebine.ai/docs/erectl/deploy). See
