@@ -22,7 +22,7 @@
 #      sudo chown -R 5152:5152 /data/erebine
 #
 #   4. Start the EIM:
-#      docker compose -f compose/compose.agent-amd-cpu-zendnn.yaml up -d
+#      sudo -E podman-compose -f compose/compose.agent-amd-cpu-zendnn.yaml up -d
 #
 # ENROLLMENT WORKFLOW:
 #   - On first start, the EIM enrolls using your join key

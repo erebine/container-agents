@@ -16,7 +16,9 @@
 #      export EREBINE_EIM_JOIN_KEY=ejk_your_key_here
 #
 #   4. Start the EIM:
-#      sudo -E podman compose -f compose/compose.multi-agent-nvidia.yaml up -d
+#      sudo -E podman-compose -f compose/compose.multi-agent-nvidia.yaml up -d
+#      Needs podman-compose 1.2.0 or newer: an older one, and `podman
+#      compose`, can start the EIM without its GPU and report no error.
 #
 # ENROLLMENT WORKFLOW:
 #   - On first start, the EIM enrolls using your join key

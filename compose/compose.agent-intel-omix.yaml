@@ -19,7 +19,7 @@
 #      export VIDEO_GID="$(getent group video | cut -d: -f3)"
 #
 #   4. Start the EIM:
-#      sudo -E podman compose -f compose/compose.agent-intel-omix.yaml up -d
+#      sudo -E podman-compose -f compose/compose.agent-intel-omix.yaml up -d
 #
 # PREREQUISITES (https://erebine.ai/docs/eim#intel-gpu-image):
 #   - An Intel discrete GPU the OMIX 0.4 release validates: Arc Pro B-series

@@ -80,6 +80,9 @@ and customize the compose files for your specific use case.
 > [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 > first so the container runtime can access the GPU. Without it, the agent
 > cannot reach CUDA inside the container.
+>
+> Use `podman-compose` 1.2.0 or newer. An older one, and `podman compose`, can
+> start the agent without its GPU and report no error.
 
 Basic execution is as simple as running the following commands in your terminal:
 
@@ -89,11 +92,12 @@ export RENDER_GID="$(getent group render | cut -d: -f3)"
 export VIDEO_GID="$(getent group video | cut -d: -f3)"
 sudo mkdir -p /data/erebine/models /data/erebine/config /data/erebine/vllm-cache
 sudo chown -R 5152:5152 /data/erebine
-sudo podman compose -f compose/compose.agent-amd-rocm.yaml down
-sudo -E podman compose -f compose/compose.agent-amd-rocm.yaml up -d
+sudo -E podman-compose -f compose/compose.agent-amd-rocm.yaml down
+sudo -E podman-compose -f compose/compose.agent-amd-rocm.yaml up -d
 sudo podman logs eim-vllm-rocm -f
 ```
 
+* On Docker, use `docker compose` in place of `podman-compose`.
 * The first three commands set the join key and the host's render and video group ids, which
   the ROCm and Intel files pass to the container by number.
 * The `mkdir` and `chown` commands create the host directories the compose file mounts, owned
@@ -114,7 +118,7 @@ PyTorch's expandable segments off. An NVIDIA GPU uses
 https://erebine.ai/docs/eim/windows.
 
 ```bash
-sudo -E podman compose -f compose/compose.agent-amd-rocm-wsl.yaml up -d
+sudo -E podman-compose -f compose/compose.agent-amd-rocm-wsl.yaml up -d
 ```
 
 ### Optional system configuration
