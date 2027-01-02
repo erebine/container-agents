@@ -104,7 +104,7 @@ names_project() {
 }
 
 main() {
-  local kind="${1:-}" arch arg shared="" unsaved="" args=()
+  local kind="${1:-}" arch arg runtime shared="" unsaved="" args=()
   case "$kind" in
     -h | --help)
       echo "usage: deploy.sh eim|eem [--shared] [erectl deploy options]   ($DOCS/erectl/deploy)"
@@ -140,8 +140,19 @@ main() {
     *)
       have podman || have docker \
         || die "neither podman nor docker is installed. Install one, or see $DOCS/erectl/deploy#bare-metal"
+      # erectl takes podman when both are here, unless --runtime says docker.
+      runtime=podman
+      have podman || runtime=docker
+      case " $* " in *" --runtime docker "* | *" --runtime=docker "*) runtime=docker ;; esac
+      if [ "$runtime" = docker ] && ! $SUDO docker compose version >/dev/null 2>&1; then
+        # Docker's own repository and Ubuntu's name the plugin differently.
+        say "Installing the Docker Compose plugin"
+        pkg_install docker-compose-plugin 2>/dev/null || pkg_install docker-compose-v2 2>/dev/null || true
+        $SUDO docker compose version >/dev/null 2>&1 \
+          || die "erectl needs the Docker Compose v2 plugin (docker compose). Install it, then run this again"
+      fi
       # erectl checks the image with skopeo when it deploys on podman.
-      if have podman && ! have skopeo; then
+      if [ "$runtime" = podman ] && ! have skopeo; then
         say "Installing skopeo"
         pkg_install skopeo || die "install skopeo: erectl needs it on podman"
       fi
