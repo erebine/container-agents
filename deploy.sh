@@ -93,6 +93,74 @@ install_erectl() {
   "$ERECTL" --version >/dev/null || die "$ERECTL does not run; it needs libzstd and libcurl"
 }
 
+# podman_offered: whether this distribution has podman 4.4 or newer, the first
+# that runs the systemd units erectl writes.
+podman_offered() {
+  local version=""
+  if have apt-get; then
+    version="$(apt-cache policy podman 2>/dev/null | awk '/Candidate:/ { print $2 }')"
+    if [ -z "$version" ] || [ "$version" = "(none)" ]; then
+      $SUDO apt-get update -qq >/dev/null 2>&1 || true
+      version="$(apt-cache policy podman 2>/dev/null | awk '/Candidate:/ { print $2 }')"
+    fi
+  elif have dnf; then
+    version="$($SUDO dnf -q list podman 2>/dev/null | awk '/^podman\./ { v = $2 } END { print v }')"
+  fi
+  version="${version#*:}"
+  [[ "$version" == [0-9]* ]] \
+    && [ "$(printf '4.4\n%s\n' "$version" | sort -V | head -n 1)" = 4.4 ]
+}
+
+# on_docker KIND: whether erectl already runs this kind on docker here. It keeps
+# such a deployment on docker.
+on_docker() {
+  local state=/etc/erebine/deploy/deploy-state.json
+  [ "$1" = eim ] || state=/etc/erebine/deploy-eem/deploy-state.json
+  $SUDO grep -Eqs '"runtime" *: *"docker"' "$state" \
+    && $SUDO grep -Eqs '"status" *: *"up"' "$state"
+}
+
+# prepare_runtime KIND [OPTION...]: podman wherever it can be had. docker is for
+# a host that asks for it, already runs on it, or has no podman to install.
+prepare_runtime() {
+  local kind="$1" runtime=podman
+  shift
+  case " $* " in
+    *" --runtime docker "* | *" --runtime=docker "*) runtime=docker ;;
+    *" --runtime podman "* | *" --runtime=podman "*) ;;
+    *) ! on_docker "$kind" || runtime=docker ;;
+  esac
+
+  if [ "$runtime" = podman ] && ! have podman; then
+    if podman_offered; then
+      say "Installing podman"
+      pkg_install podman || true
+    fi
+    if ! have podman; then
+      case " $* " in *" --runtime"*) die "could not install podman 4.4 or newer. Install it, then run this again" ;; esac
+      have docker \
+        || die "could not install podman 4.4 or newer. Install it, or see $DOCS/erectl/deploy#bare-metal"
+      say "No podman 4.4 or newer to install here: using docker"
+      runtime=docker
+    fi
+  fi
+
+  if [ "$runtime" = podman ]; then
+    # erectl checks the image with skopeo when it deploys on podman.
+    have skopeo && return
+    say "Installing skopeo"
+    pkg_install skopeo || die "install skopeo: erectl needs it on podman"
+  else
+    have docker || die "docker is not installed. Leave out --runtime docker to use podman"
+    ! $SUDO docker compose version >/dev/null 2>&1 || return 0
+    # Docker's own repository and Ubuntu's name the plugin differently.
+    say "Installing the Docker Compose plugin"
+    pkg_install docker-compose-plugin 2>/dev/null || pkg_install docker-compose-v2 2>/dev/null || true
+    $SUDO docker compose version >/dev/null 2>&1 \
+      || die "erectl needs the Docker Compose v2 plugin (docker compose). Install it, then run this again"
+  fi
+}
+
 # names_project TOKEN: whether a join key (ere-join-v1_<header>.<claims>.<signature>)
 # belongs to a project.
 names_project() {
@@ -134,18 +202,11 @@ main() {
   WORK="$(mktemp -d)"
   trap 'rm -rf "$WORK"' EXIT
 
-  # Refuse before installing anything when the deploy could not start.
+  # Settle the runtime first: refuse before asking anything when the deploy
+  # could not start.
   case " $* " in
     *baremetal*) ;;
-    *)
-      have podman || have docker \
-        || die "neither podman nor docker is installed. Install one, or see $DOCS/erectl/deploy#bare-metal"
-      # erectl checks the image with skopeo when it deploys on podman.
-      if have podman && ! have skopeo; then
-        say "Installing skopeo"
-        pkg_install skopeo || die "install skopeo: erectl needs it on podman"
-      fi
-      ;;
+    *) prepare_runtime "$kind" "$@" ;;
   esac
 
   install_erectl "$arch"

@@ -33,8 +33,9 @@ sits inside the image.
 ## Quick Deploy
 
 One command installs `erectl` and deploys an Erebine Inference Microservice
-(EIM) or an Erebine Execution Manager (EEM) on a Linux host with podman or
-docker:
+(EIM) or an Erebine Execution Manager (EEM) on a Linux host. They run on podman,
+which is installed if it is missing. docker is used only where podman 4.4 or
+newer is not available, or with `--runtime docker`:
 
 ``` shell
 # Your own EIM or EEM
@@ -75,7 +76,7 @@ Documentation for running private agents can be found in the
 [docs](https://erebine.ai/docs/private-agents), which provides detailed information on how to use
 and customize the compose files for your specific use case.
 
-> **NVIDIA GPUs:** to run with Docker or Podman, install the
+> **NVIDIA GPUs:** to run with Podman or Docker, install the
 > [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 > first so the container runtime can access the GPU. Without it, the agent
 > cannot reach CUDA inside the container.
