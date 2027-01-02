@@ -20,7 +20,7 @@
 #      export EREBINE_EIM_JOIN_KEY=ejk_your_key_here
 #
 #   4. Start the EIM:
-#      sudo -E podman compose -f compose.agent-amd-rocm-wsl.yaml up -d
+#      sudo -E podman-compose -f compose.agent-amd-rocm-wsl.yaml up -d
 #
 # PREREQUISITES:
 #   - Windows 11 with an AMD Radeon or Ryzen GPU and the current

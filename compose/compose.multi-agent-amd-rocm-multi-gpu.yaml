@@ -33,7 +33,7 @@
 #      export VIDEO_GID="$(getent group video | cut -d: -f3)"
 #
 #   4. Start the EIM:
-#      sudo -E podman compose -f compose/compose.multi-agent-amd-rocm-multi-gpu.yaml up -d
+#      sudo -E podman-compose -f compose/compose.multi-agent-amd-rocm-multi-gpu.yaml up -d
 #
 # ENROLLMENT:
 #   Each EIM enrolls separately and appears as its own worker in the

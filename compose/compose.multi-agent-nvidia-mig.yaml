@@ -85,7 +85,9 @@
 #   export EREBINE_EIM_JOIN_KEY=ejk_your_key_here
 #   export EREBINE_MIG_UUID_0=<first name from step 5>
 #   export EREBINE_MIG_UUID_1=<second name from step 5>
-#   sudo -E podman compose -f compose/compose.multi-agent-nvidia-mig.yaml up -d
+#   sudo -E podman-compose -f compose/compose.multi-agent-nvidia-mig.yaml up -d
+#   Needs podman-compose 1.2.0 or newer: an older one, and `podman
+#   compose`, can start the EIM without its GPU and report no error.
 #
 # ENVIRONMENT VARIABLES:
 #   EREBINE_EIM_JOIN_KEY                   [REQUIRED] Join key (first run only)

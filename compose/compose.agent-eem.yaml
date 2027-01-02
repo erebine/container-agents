@@ -27,7 +27,7 @@
 #      sudo chown -R 5153:5153 /data/erebine-eem
 #
 #   4. Start the EEM:
-#      docker compose -f compose/compose.agent-eem.yaml up -d
+#      sudo -E podman-compose -f compose/compose.agent-eem.yaml up -d
 #
 # ENVIRONMENT VARIABLES:
 #   EREBINE_EEM_JOIN_KEY      [REQUIRED for the first start] Join key from
